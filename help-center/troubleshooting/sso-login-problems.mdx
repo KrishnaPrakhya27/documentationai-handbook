@@ -44,7 +44,7 @@ The affected user's Okta account may not be assigned to the SSO application. Okt
 
   <Expandable title="Clock skew between the identity provider and service provider">
 
-Server time drift can cause the platform to reject a SAML assertion as expired before it arrives. The identity provider and service provider should keep their clocks within 60 seconds of each other.
+Server time drift can cause the platform to reject a SAML assertion as expired before it arrives. The identity provider and service provider should keep their clocks within 90 seconds of each other.
 
   </Expandable>
 </ExpandableGroup>
@@ -78,7 +78,7 @@ If login fails only in the demo environment, verify that SSO is enabled for the 
 
   <Step title="Sync server clocks" icon="clock" title-type="p">
 
-Ensure that the identity provider and service provider servers are within 60 seconds of each other. Use NTP or another time sync service to correct clock drift, then retry the login.
+Ensure that the identity provider and service provider servers are within 90 seconds of each other. Use NTP or another time sync service to correct clock drift, then retry the login.
 
   </Step>
 </Steps>
