@@ -2,7 +2,8 @@
   "name": "Starter Kit",
   "seo": {
     "skill-md:enabled": true,
-    "llms-full-txt:enabled": true
+    "llms-full-txt:enabled": true,
+    "robots:follow": true
   },
   "colors": {
     "light": {
