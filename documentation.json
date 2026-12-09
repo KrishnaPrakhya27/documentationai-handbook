@@ -1,5 +1,9 @@
 {
   "name": "Starter Kit",
+  "seo": {
+    "skill-md:enabled": true,
+    "llms-full-txt:enabled": true
+  },
   "colors": {
     "light": {
       "brand": "#F97316"
