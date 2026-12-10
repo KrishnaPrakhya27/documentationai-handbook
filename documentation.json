@@ -34,6 +34,11 @@
                 "icon": "zap"
               },
               {
+                "title": "Release checklist",
+                "path": "release-checklist",
+                "icon": "list-checks"
+              },
+              {
                 "title": "Components",
                 "path": "components",
                 "icon": "code"
