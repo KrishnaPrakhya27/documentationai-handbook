@@ -1,0 +1,190 @@
+---
+title: Capture a SAML Trace
+description: Capture and read SAML traffic to diagnose SSO failures, check Okta logs, and prepare a sanitized trace for support.
+---
+
+## Capture the failed login
+
+A SAML trace shows the messages exchanged between your application and identity provider during sign-in. Use it to investigate an SSO failure after you have worked through the common configuration checks.
+
+You need access to the affected application and identity provider administration. Choose a browser extension that your organization permits.
+
+<Steps>
+  <Step title="Install SAML-tracer">
+
+Install SAML-tracer for [Chrome](https://chromewebstore.google.com/detail/saml-tracer/mpdajninpobndbfcldcmbpnnbhibjmch?hl=en) or [Firefox](https://addons.mozilla.org/en-US/firefox/addon/saml-tracer/). Equivalent extensions are available if your organization's policy permits another tool.
+
+  </Step>
+
+  <Step title="Open a private browser window">
+
+Use a private or Incognito window to prevent cached cookies and earlier sessions from hiding the failure.
+
+In Chrome, select **Extensions**, then **Manage Extensions**. Find **SAML-tracer**, select **Details**, and turn on **Allow in Incognito**.
+
+  </Step>
+
+  <Step title="Reproduce the login failure">
+
+Open the SAML-tracer window, navigate to the application, and attempt to sign in. Keep the tracer open until the failure occurs.
+
+When login starts at the application, the trace shows a `SAMLRequest` sent to the identity provider and a `SAMLResponse` returned by the provider. When login starts from the identity provider dashboard, the trace shows a `SAMLResponse` without an application-initiated request.
+
+  </Step>
+
+  <Step title="Open the decoded payload">
+
+In SAML-tracer, select the relevant entry marked **SAML** and open its decoded XML payload. Review the request and response against the checks below.
+
+  </Step>
+</Steps>
+
+### Capture a response without an extension
+
+If you cannot install an extension, use your browser's developer tools. The decoding command below requires Python 3.
+
+<Steps>
+  <Step title="Prepare the network log">
+
+Open the browser's developer tools, select the **Network** tab, and turn on **Preserve log**.
+
+  </Step>
+
+  <Step title="Capture the response">
+
+Sign in through SSO and reproduce the failure. In the network log, filter for the callback request, open its payload, and copy the SAML response value.
+
+  </Step>
+
+  <Step title="Decode the response">
+
+Save the copied value in a local file named `saml_response.b64`, then run:
+
+```bash
+python3 -c "import base64, pathlib; pathlib.Path('saml_response.xml').write_bytes(base64.b64decode(pathlib.Path('saml_response.b64').read_bytes()))"
+```
+
+Open `saml_response.xml` in a text editor to inspect the decoded response.
+
+  </Step>
+</Steps>
+
+## Read the decoded payload
+
+Check these fields in the request and response:
+
+<ResponseField name="Issuer">
+
+Identifies the sender of the request or response.
+
+</ResponseField>
+
+<ResponseField name="Destination">
+
+Identifies the endpoint receiving the response.
+
+</ResponseField>
+
+<ResponseField name="AudienceRestriction">
+
+Contains the expected service provider Entity ID.
+
+</ResponseField>
+
+<ParamField body="AssertionConsumerServiceURL" show-location="false">
+
+Identifies the Assertion Consumer Service (ACS) URL where the identity provider posts the response.
+
+</ParamField>
+
+<ResponseField name="NameID">
+
+Identifies the user signing in.
+
+</ResponseField>
+
+<ResponseField name="AttributeStatement">
+
+Contains the attribute names and values sent by the identity provider.
+
+</ResponseField>
+
+<ResponseField name="StatusCode">
+
+Indicates success or an error condition.
+
+</ResponseField>
+
+<ResponseField name="Signature / X509Certificate">
+
+Contains signature and certificate information used to validate the assertion.
+
+</ResponseField>
+
+Also review `SubjectConfirmation` and `Conditions` for the assertion's validity window. Disagreement between the identity provider and service provider clocks can cause an assertion to be rejected as expired or not yet valid.
+
+### Common findings
+
+<ExpandableGroup>
+  <Expandable title="ACS URL mismatch">
+
+Compare `AssertionConsumerServiceURL` in the request and `Destination` in the response with the ACS URL configured for the application. A mismatch can result in a redirect loop or an error page.
+
+  </Expandable>
+
+  <Expandable title="Audience mismatch">
+
+Check that the value in `AudienceRestriction` exactly matches the application's Entity ID. A mismatch can cause the application to reject the assertion.
+
+  </Expandable>
+
+  <Expandable title="Certificate or signature error">
+
+Review `Signature` and `X509Certificate` for certificate issues. An incorrectly copied certificate, stray whitespace, or formatting problems can prevent signature validation.
+
+  </Expandable>
+
+  <Expandable title="Attribute mapping error">
+
+Compare the names and values in `AttributeStatement` with what the application expects. Missing or mismatched attributes can cause role or group mapping to fail.
+
+  </Expandable>
+</ExpandableGroup>
+
+If a finding matches a known cause, follow the corresponding fix in [SSO Login Problems](/help-center/troubleshooting/sso-login-problems).
+
+## Check the Okta System Log
+
+If Okta is your identity provider, use its System Log to check whether Okta generated a SAML response for the attempt.
+
+<Steps>
+  <Step title="Open the System Log">
+
+Sign in to the Okta Admin Console and go to **Reports** > **System Log**.
+
+  </Step>
+
+  <Step title="Find the authentication events">
+
+Search for `app.auth.sso` and `user.authentication.sso`. Review the events for the failed attempt to confirm whether Okta generated a response.
+
+  </Step>
+</Steps>
+
+## Share the trace with support
+
+If the trace does not reveal a known cause, select the **Export** icon in SAML-tracer to save the captured trace as a JSON file.
+
+<Callout kind="alert">
+
+A trace can contain sensitive user and authentication data. Remove or mask sensitive values before sharing the file. See [Sanitizing HTTP Traces](https://support.okta.com/help/s/article/sanitizing-http-traces) for guidance.
+
+</Callout>
+
+Send support:
+
+- The sanitized trace file.
+- The affected user's email address.
+- The time of the failed attempt, including the timezone.
+- The identity provider name.
+- Whether the failure occurs in production, the demo environment, or both.
