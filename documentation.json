@@ -168,5 +168,10 @@
   },
   "math": {
     "latex": false
+  },
+  "api": {
+    "playground": {
+      "prefill": false
+    }
   }
 }
