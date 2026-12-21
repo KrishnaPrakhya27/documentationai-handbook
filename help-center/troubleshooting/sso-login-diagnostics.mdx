@@ -1,0 +1,151 @@
+---
+title: Collect SSO Login Diagnostics
+description: Capture the details, SAML response, and identity provider logs needed to investigate or escalate an SSO login failure.
+---
+
+## Collect evidence for an SSO login failure
+
+Use these steps when SSO login fails and you don't have enough information to identify the cause. A captured SAML response can help your administrator compare what the identity provider sent with the checks the service provider performs. The identity provider's logs can provide additional context.
+
+<Callout kind="alert">
+
+A SAML response contains the user's personal data and may contain sensitive security information. Decode it with a tool installed locally, not an online decoder, and send it only through the support channel.
+
+</Callout>
+
+## Record the details
+
+Before escalating, record:
+
+- The affected user's email address.
+- The timestamp of the failed attempt in UTC.
+- Whether the failure occurred in production or the demo environment.
+- The identity provider name.
+- The exact error text or code shown on screen.
+- Whether the failure also occurs in a private browsing window.
+- Whether other users are affected.
+
+## Capture the login attempt
+
+<Steps>
+  <Step title="Reproduce the failure in a private browsing window">
+
+Open a private browsing window and start the SSO login. This helps rule out a cached identity provider session. Record the result and the time of the attempt in UTC.
+
+  </Step>
+
+  <Step title="Capture the SAML response">
+
+In the private window, open the page where you can reproduce the failure. Use the steps for your browser to capture the response.
+
+<Tabs>
+  <Tab title="Chrome">
+
+<Steps>
+  <Step title="Open the network log">
+
+Press **F12** to open Developer Tools. Select **Network**, then select **Preserve log**.
+
+  </Step>
+  <Step title="Reproduce the failure">
+
+Start the SSO login again and wait for the failure.
+
+  </Step>
+  <Step title="Find the response">
+
+Select the SAML POST request in the network log. On the **Payload** tab, find `SAMLResponse`. Its value is the Base64-encoded response.
+
+  </Step>
+</Steps>
+
+<Callout kind="info">
+
+Developer tools record traffic only in the tab where they are open. If login opens a new tab, start the flow from a tab that is already recording, or enable **Auto-open DevTools for popups** under **DevTools Settings**, **Preferences**, **Global**.
+
+</Callout>
+
+  </Tab>
+  <Tab title="Firefox">
+
+<Steps>
+  <Step title="Open the network log">
+
+Press **F12** to open Web Developer Tools and select **Network**. Open the options menu and select **Persist logs**.
+
+  </Step>
+  <Step title="Reproduce the failure">
+
+Start the SSO login again and wait for the failure.
+
+  </Step>
+  <Step title="Find the response">
+
+Select the SAML POST request in the network log. On the **Request** tab, find `SAMLResponse`. Its value is the Base64-encoded response.
+
+  </Step>
+</Steps>
+
+  </Tab>
+  <Tab title="Safari">
+
+<Steps>
+  <Step title="Open Web Inspector">
+
+In Safari preferences, select **Advanced** and enable **Show Develop menu in the menu bar**. Then select **Develop**, followed by **Show Web Inspector**.
+
+  </Step>
+  <Step title="Prepare the network log">
+
+Select **Network**. Open the options menu and select **Preserve Log**.
+
+  </Step>
+  <Step title="Reproduce the failure">
+
+Start the SSO login again and wait for the failure.
+
+  </Step>
+  <Step title="Find the response">
+
+Select the SAML POST request in the network log. On the **Headers** tab, find `SAMLResponse` under `Request Data`. Its value is the Base64-encoded response.
+
+  </Step>
+</Steps>
+
+  </Tab>
+</Tabs>
+
+If the request method is not visible in the network log, open the context menu on a column heading and add the **Method** column.
+
+  </Step>
+
+  <Step title="Decode the response locally">
+
+Copy the `SAMLResponse` value. To decode it into readable XML, run one of the following commands on your computer, paste the value when prompted, and press Enter.
+
+<CodeGroup tabs="Python,PowerShell">
+
+```bash
+python3 -c 'import base64, sys; print(base64.b64decode(sys.stdin.readline()).decode("utf-8"))'
+```
+
+```powershell
+[System.Text.Encoding]::UTF8.GetString([System.Convert]::FromBase64String((Read-Host "SAMLResponse")))
+```
+
+</CodeGroup>
+
+The terminal displays the decoded XML. Keep the encoded response and decoded XML private.
+
+  </Step>
+
+  <Step title="Check the identity provider log">
+
+Ask your identity provider administrator to check the admin log for the affected user around the time of the failed attempt. For Okta, check the **System Log**. Record any relevant error text or code alongside the UTC timestamp.
+
+  </Step>
+</Steps>
+
+## Next steps
+
+Share the recorded details and diagnostic evidence through the support channel if you need help investigating. For known causes and fixes, see [SSO Login Problems](/help-center/troubleshooting/sso-login-problems).
