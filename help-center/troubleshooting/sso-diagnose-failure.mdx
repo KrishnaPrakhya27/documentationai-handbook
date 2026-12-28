@@ -1,0 +1,127 @@
+---
+title: Diagnose SSO Login Failures
+description: Identify the cause of an SSO login failure using a SAML browser trace, identity provider logs, and evidence for support.
+---
+
+## Diagnose SSO login failures
+
+Identify where a SAML sign-in fails before changing the configuration. The cause determines the fix, so checking the evidence first helps you avoid guessing.
+
+## Symptoms
+
+- Login fails without a useful error message.
+- Login redirects repeatedly or returns a blank page.
+- You have checked the configuration but still cannot sign in.
+- The failure affects only some users or only one environment.
+
+## Capture evidence
+
+<Callout kind="alert">
+
+SAML traces can contain sensitive identity and session information. Handle them securely and do not share them through an unapproved channel.
+
+</Callout>
+
+<Steps>
+  <Step title="Record the failed attempt" icon="file-text" title-type="p">
+
+Note the exact error text, the time and time zone of the attempt, the affected user's email address, and the identity provider. Record whether the failure affects production, the demo environment, or both.
+
+  </Step>
+
+  <Step title="Capture the SAML exchange" icon="monitor" title-type="p">
+
+Enable the SAML-tracer add-on in Firefox, then reproduce the sign-in failure. Find the captured SAML response and, if a SAML request was sent, retain it for comparison with the response.
+
+  </Step>
+
+  <Step title="Find the identity provider event" icon="search" title-type="p">
+
+Check the identity provider's log for the affected user and the time of the failed attempt. Record the event's outcome and failure reason. If you use Okta, use the System Log filters below.
+
+  </Step>
+</Steps>
+
+## Read the SAML response
+
+Compare the response with the identity provider configuration and the SSO settings in your platform. Use the findings to choose the relevant check on [SSO Login Problems](/help-center/troubleshooting/sso-login-problems).
+
+<ResponseField name="Destination">
+
+The intended destination of the SAML response. Compare it with the Assertion Consumer Service (ACS) URL. A mismatch points to an incorrect ACS URL.
+
+</ResponseField>
+
+<ResponseField name="Recipient">
+
+The intended recipient of the assertion. Compare it with the ACS URL, including any trailing slash. A mismatch points to an incorrect ACS URL.
+
+</ResponseField>
+
+<ResponseField name="Audience">
+
+The service provider for which the assertion is intended. Compare the audience restriction with the service provider's Entity ID. A mismatch points to an incorrect Entity ID.
+
+</ResponseField>
+
+<ResponseField name="Issuer">
+
+The identity that issued the SAML message or assertion. Compare it with the expected identity provider issuer. A mismatch points to an issuer or Entity ID configuration problem.
+
+</ResponseField>
+
+<ResponseField name="X509Certificate">
+
+If the signature includes an X.509 certificate, compare it with the identity provider's current signing certificate and the certificate trusted by the service provider. An expired or different certificate points to a certificate problem.
+
+</ResponseField>
+
+<ResponseField name="NotBefore and NotOnOrAfter">
+
+The assertion's validity window. Compare these times with the time of the failed attempt. An assertion that appears not yet valid or already expired can indicate clock skew.
+
+</ResponseField>
+
+<ResponseField name="InResponseTo">
+
+The ID of the authentication request associated with the response. Compare it with the captured request ID when a request was sent. A mismatch can point to a stale response or a response associated with a different request. A log entry reporting an assertion that was already processed points to a replayed assertion.
+
+</ResponseField>
+
+For an ACS URL, Entity ID, certificate, or clock skew finding, follow the matching check on [SSO Login Problems](/help-center/troubleshooting/sso-login-problems). If the evidence points elsewhere or the cause remains unclear, send the findings to support.
+
+## Check the Okta System Log
+
+In the Okta System Log, find the affected user's event around the time of the failure. The following filter identifies failed attempts to access an app through Okta SSO:
+
+```text
+eventType eq "user.authentication.sso" and outcome.result eq "FAILURE"
+```
+
+A failed Okta session start can also help narrow down where authentication stopped:
+
+```text
+eventType eq "user.session.start" and outcome.result eq "FAILURE"
+```
+
+When Okta receives a SAML response from an identity provider, the event type `user.authentication.auth_via_IDP` can record validation failures. Look for these reasons:
+
+- **Unable to validate incoming SAML Assertion:** Okta could not validate the assertion. Record the accompanying error message.
+- **Assertion already processed:** Okta has already processed an assertion with the same ID, indicating a replay.
+- **Unable to validate SAML Response:** The recorded `InResponseTo` does not match an authentication request ID sent by Okta.
+
+## Still having issues?
+
+<Callout kind="info">
+
+Contact support with:
+
+- The affected user's email address and identity provider name.
+- The exact error text, time and time zone of the failed attempt, and the affected environment.
+- Whether the failure affects other users or environments.
+- The identity provider event outcome and failure reason.
+- The relevant SAML field findings, including any request and response ID mismatch.
+
+Share a SAML trace only through an approved secure channel.
+
+</Callout>
